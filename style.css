@@ -139,6 +139,21 @@ header h1 {
   cursor: pointer;
 }
 
+.level-nav { display: flex; gap: 8px; margin-bottom: 14px; }
+.level-btn {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 13px;
+  color: #a8a49a;
+  background: #1e2436;
+  border: 1px solid #333c58;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.level-btn.active { color: #f0c75e; border-color: #f0c75e; background: #2c3550; }
+.epilogue { color: #8be0b0; font-size: 15px; }
+#nextBtn { margin-right: 8px; }
+
 .hidden { display: none; }
 
 footer { margin-top: 16px; text-align: right; }

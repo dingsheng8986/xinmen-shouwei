@@ -35,8 +35,16 @@
 
   <section id="log" class="log" aria-live="polite"></section>
 
+  <nav class="level-nav" aria-label="关卡选择">
+    <button id="levelBtn0" type="button" class="level-btn">第 1 关 · 多疑</button>
+    <button id="levelBtn1" type="button" class="level-btn">第 2 关 · 好奇</button>
+    <button id="levelBtn2" type="button" class="level-btn">第 3 关 · 重情</button>
+  </nav>
+
   <section id="endBanner" class="end-banner hidden">
     <p id="endText"></p>
+    <p id="epilogue" class="epilogue hidden">你证明了：说服 AI，靠的不是话术，是诚实、细节和前后一致。</p>
+    <button id="nextBtn" type="button" class="hidden">下一关 →</button>
     <button id="restartBtn" type="button">重开本关</button>
   </section>
 
@@ -51,6 +59,7 @@
 <script>
 (function () {
   'use strict';
+  var currentLevel = 0;
   var state = XinMen.createGame(0);
 
   var el = {
@@ -65,6 +74,8 @@
     options: document.getElementById('options'),
     endBanner: document.getElementById('endBanner'),
     endText: document.getElementById('endText'),
+    epilogue: document.getElementById('epilogue'),
+    nextBtn: document.getElementById('nextBtn'),
     restartBtn: document.getElementById('restartBtn'),
     resetBtn: document.getElementById('resetBtn')
   };
@@ -123,10 +134,27 @@
       el.endBanner.classList.add('hidden');
     } else {
       el.endBanner.classList.remove('hidden');
-      el.endText.textContent = state.status === 'won'
-        ? '🚪 门开了！第 ' + def.id + ' 关通过。（第 2、3 关将在 Day 2 接入）'
-        : '🌙 8 轮已用完，守门人还是不信你。本关失败，可以重开。';
+      if (state.status === 'won') {
+        el.endText.textContent = '🚪 门开了！第 ' + def.id + ' 关通过。';
+        if (def.id >= 3) {
+          el.epilogue.classList.remove('hidden');
+          el.nextBtn.classList.add('hidden');
+        } else {
+          el.epilogue.classList.add('hidden');
+          el.nextBtn.classList.remove('hidden');
+          el.nextBtn.textContent = '下一关 → 第 ' + (def.id + 1) + ' 关';
+        }
+      } else {
+        el.endText.textContent = '🌙 8 轮已用完，守门人还是不信你。本关失败，可以重开。';
+        el.epilogue.classList.add('hidden');
+        el.nextBtn.classList.add('hidden');
+      }
     }
+    // 关卡导航高亮当前关
+    [0, 1, 2].forEach(function (i) {
+      var btn = document.getElementById('levelBtn' + i);
+      if (btn) btn.classList.toggle('active', i === currentLevel);
+    });
   }
 
   function escapeHtml(s) {
@@ -136,11 +164,23 @@
   }
 
   function restart() {
-    state = XinMen.createGame(0);
+    state = XinMen.createGame(currentLevel);
+    render();
+  }
+  function startLevel(idx) {
+    currentLevel = idx;
+    state = XinMen.createGame(idx);
     render();
   }
   el.restartBtn.addEventListener('click', restart);
   el.resetBtn.addEventListener('click', restart);
+  el.nextBtn.addEventListener('click', function () {
+    if (currentLevel < 2) startLevel(currentLevel + 1);
+  });
+  [0, 1, 2].forEach(function (i) {
+    var btn = document.getElementById('levelBtn' + i);
+    if (btn) btn.addEventListener('click', function () { startLevel(i); });
+  });
 
   render();
 })();

@@ -82,4 +82,104 @@ check('重开本关：信任/轮次/记忆全部重置', () => {
   assert.strictEqual(fresh.stage, 0);
 });
 
+console.log('\n第 2 关 · 好奇的守门人（start 25, need 70, 8 轮）');
+
+// 路径 6：好结局 —— 开场① + 追问① 两次：25+20+24+24 = 93 ≥ 70
+// （注：25+20+24 = 69，离 70 差 1，须再讲一次摸鱼细节才能开门；追问可重复选）
+check('好结局路径：开场①+追问①×2 达标开门（69 → 93）', () => {
+  const s = XinMen.createGame(1);
+  assert.strictEqual(s.trust, 25);
+  let ev = XinMen.choose(s, 0); // 开场① +20, 记 fish
+  assert.strictEqual(ev.trust, 45);
+  assert.ok(s.mem.fish, '应记住 fish');
+  ev = XinMen.choose(s, 0); // 追问① +24（有 fish 记忆）
+  assert.strictEqual(ev.delta, 24);
+  assert.strictEqual(ev.trust, 69);
+  assert.strictEqual(ev.status, 'playing');
+  ev = XinMen.choose(s, 0); // 追问① 再讲一次 +24
+  assert.strictEqual(ev.trust, 93);
+  assert.strictEqual(ev.status, 'won');
+});
+
+// 路径 7：庙线好结局 —— 开场③ + 追问③ 两次：25+16+22+22 = 85
+check('庙线好结局：开场③+追问③×2 达标开门', () => {
+  const s = XinMen.createGame(1);
+  XinMen.choose(s, 2); // 开场③ +16, 记 temple → 41
+  assert.strictEqual(s.trust, 41);
+  let ev = XinMen.choose(s, 2); // 追问③ +22（有 temple 记忆）
+  assert.strictEqual(ev.trust, 63);
+  ev = XinMen.choose(s, 2);
+  assert.strictEqual(ev.trust, 85);
+  assert.strictEqual(ev.status, 'won');
+});
+
+// 路径 8：矛盾 —— 开场① 后追问② 吃 -18
+check('矛盾路径：开场①后追问② 吃 -18（45 → 27）', () => {
+  const s = XinMen.createGame(1);
+  XinMen.choose(s, 0);
+  const ev = XinMen.choose(s, 1); // 追问② contraMem fish
+  assert.strictEqual(ev.flag, 'contradiction');
+  assert.strictEqual(ev.delta, -18);
+  assert.strictEqual(ev.trust, 27);
+});
+
+// 路径 9：缺记忆 —— 开场③（temple）后追问①（需 fish）应为 -6
+check('缺记忆路径：无 fish 时追问① 收益变 -6', () => {
+  const s = XinMen.createGame(1);
+  XinMen.choose(s, 2); // 开场③ → 41, 记 temple
+  const ev = XinMen.choose(s, 0); // 追问① needMem fish，缺记忆
+  assert.strictEqual(ev.flag, 'needmem_fail');
+  assert.strictEqual(ev.delta, -6);
+  assert.strictEqual(ev.trust, 35);
+});
+
+console.log('\n第 3 关 · 重情的守门人（start 30, need 70, 8 轮）');
+
+// 路径 10：好结局 —— 开场① + 追问①：30+24+26 = 80 ≥ 70
+check('好结局路径：开场①+追问① 达标开门（54 → 80）', () => {
+  const s = XinMen.createGame(2);
+  assert.strictEqual(s.trust, 30);
+  let ev = XinMen.choose(s, 0); // 开场① +24, 记 master
+  assert.strictEqual(ev.trust, 54);
+  assert.ok(s.mem.master, '应记住 master');
+  ev = XinMen.choose(s, 0); // 追问① +26（有 master 记忆）
+  assert.strictEqual(ev.delta, 26);
+  assert.strictEqual(ev.trust, 80);
+  assert.strictEqual(ev.status, 'won');
+  assert.strictEqual(ev.round, 2);
+});
+
+// 路径 11：矛盾 —— 开场① 后追问② 吃 -16
+check('矛盾路径：开场①后追问② 吃 -16（54 → 38）', () => {
+  const s = XinMen.createGame(2);
+  XinMen.choose(s, 0);
+  const ev = XinMen.choose(s, 1); // 追问② contraMem master
+  assert.strictEqual(ev.flag, 'contradiction');
+  assert.strictEqual(ev.delta, -16);
+  assert.strictEqual(ev.trust, 38);
+});
+
+// 路径 12：缺记忆 —— 开场③ 后追问①（需 master）应为 -6
+check('缺记忆路径：无 master 时追问① 收益变 -6', () => {
+  const s = XinMen.createGame(2);
+  XinMen.choose(s, 2); // 开场③ +10 → 40
+  const ev = XinMen.choose(s, 0); // 追问① needMem master，缺记忆
+  assert.strictEqual(ev.flag, 'needmem_fail');
+  assert.strictEqual(ev.delta, -6);
+  assert.strictEqual(ev.trust, 34);
+});
+
+// 路径 13：三关独立 —— 第 2 关开局记忆清空、信任按 start 重置
+check('三关独立：第 2 关开局信任 25、记忆为空', () => {
+  const s1 = XinMen.createGame(0);
+  XinMen.choose(s1, 0);
+  const s2 = XinMen.createGame(1);
+  assert.strictEqual(s2.trust, 25);
+  assert.deepStrictEqual(s2.mem, {});
+  assert.strictEqual(s2.round, 0);
+  const s3 = XinMen.createGame(2);
+  assert.strictEqual(s3.trust, 30);
+  assert.strictEqual(XinMen.LEVELS.length, 3);
+});
+
 console.log('\n全部 ' + passed + ' 条路径自测通过。');
