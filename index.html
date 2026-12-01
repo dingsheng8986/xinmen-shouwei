@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心门守卫 · AI NPC 说服解谜</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>心门守卫</h1>
+    <p class="subtitle">AI NPC 说服解谜 —— 说服它，靠的不是话术，是诚实、细节和前后一致。</p>
+  </header>
+
+  <section class="status-panel">
+    <div class="level-line">
+      <span id="levelName"></span>
+      <span id="roundInfo" class="round-info"></span>
+    </div>
+    <div class="trust-row">
+      <span class="trust-label">信任值</span>
+      <div class="trust-bar">
+        <div id="trustFill" class="trust-fill"></div>
+        <div id="needMarker" class="need-marker" title="开门所需信任值"></div>
+      </div>
+      <span id="trustValue" class="trust-value"></span>
+    </div>
+    <div class="mem-row">
+      <span class="mem-label">它记住了：</span>
+      <span id="memChips" class="mem-chips"><em>（暂无）</em></span>
+    </div>
+    <p id="hint" class="hint"></p>
+  </section>
+
+  <section id="log" class="log" aria-live="polite"></section>
+
+  <section id="endBanner" class="end-banner hidden">
+    <p id="endText"></p>
+    <button id="restartBtn" type="button">重开本关</button>
+  </section>
+
+  <section id="options" class="options"></section>
+
+  <footer>
+    <button id="resetBtn" type="button" class="ghost">重新开始本关</button>
+  </footer>
+</main>
+
+<script src="game.js"></script>
+<script>
+(function () {
+  'use strict';
+  var state = XinMen.createGame(0);
+
+  var el = {
+    levelName: document.getElementById('levelName'),
+    roundInfo: document.getElementById('roundInfo'),
+    trustFill: document.getElementById('trustFill'),
+    trustValue: document.getElementById('trustValue'),
+    needMarker: document.getElementById('needMarker'),
+    memChips: document.getElementById('memChips'),
+    hint: document.getElementById('hint'),
+    log: document.getElementById('log'),
+    options: document.getElementById('options'),
+    endBanner: document.getElementById('endBanner'),
+    endText: document.getElementById('endText'),
+    restartBtn: document.getElementById('restartBtn'),
+    resetBtn: document.getElementById('resetBtn')
+  };
+
+  function render() {
+    var def = state.def;
+    el.levelName.textContent = '第 ' + def.id + ' 关 · ' + def.name;
+    el.roundInfo.textContent = '第 ' + Math.min(state.round + (state.status === 'playing' ? 1 : 0), XinMen.MAX_ROUNDS) + ' / ' + XinMen.MAX_ROUNDS + ' 轮';
+    el.trustFill.style.width = state.trust + '%';
+    el.trustFill.className = 'trust-fill' + (state.trust >= def.need ? ' full' : '');
+    el.trustValue.textContent = state.trust + ' / ' + def.need;
+    el.needMarker.style.left = def.need + '%';
+    el.hint.textContent = '提示：' + def.hint;
+
+    var memKeys = Object.keys(state.mem);
+    el.memChips.innerHTML = '';
+    if (memKeys.length === 0) {
+      el.memChips.innerHTML = '<em>（暂无）</em>';
+    } else {
+      memKeys.forEach(function (k) {
+        var chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.textContent = state.mem[k];
+        el.memChips.appendChild(chip);
+      });
+    }
+
+    el.log.innerHTML = '';
+    state.log.forEach(function (entry) {
+      var div = document.createElement('div');
+      div.className = 'msg ' + entry.who;
+      var html = entry.who === 'npc' ? '<b>守门人：</b>' : '<b>你：</b>';
+      html += escapeHtml(entry.text);
+      if (typeof entry.delta === 'number') {
+        var cls = entry.delta >= 0 ? 'delta up' : 'delta down';
+        html += ' <span class="' + cls + '">（信任 ' + (entry.delta >= 0 ? '+' : '') + entry.delta + '）</span>';
+      }
+      div.innerHTML = html;
+      el.log.appendChild(div);
+    });
+    el.log.scrollTop = el.log.scrollHeight;
+
+    el.options.innerHTML = '';
+    if (state.status === 'playing') {
+      XinMen.availableOptions(state).forEach(function (opt, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn';
+        btn.textContent = opt.text;
+        btn.addEventListener('click', function () {
+          XinMen.choose(state, idx);
+          render();
+        });
+        el.options.appendChild(btn);
+      });
+      el.endBanner.classList.add('hidden');
+    } else {
+      el.endBanner.classList.remove('hidden');
+      el.endText.textContent = state.status === 'won'
+        ? '🚪 门开了！第 ' + def.id + ' 关通过。（第 2、3 关将在 Day 2 接入）'
+        : '🌙 8 轮已用完，守门人还是不信你。本关失败，可以重开。';
+    }
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function restart() {
+    state = XinMen.createGame(0);
+    render();
+  }
+  el.restartBtn.addEventListener('click', restart);
+  el.resetBtn.addEventListener('click', restart);
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# 依赖与系统文件
+node_modules/
+.DS_Store
+*.log
+
+# Kiroween 提交硬性要求：仓库根目录必须有 /.kiro 且不能被忽略
+!.kiro/
+!.kiro/**
