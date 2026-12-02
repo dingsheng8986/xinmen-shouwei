@@ -84,20 +84,16 @@ check('重开本关：信任/轮次/记忆全部重置', () => {
 
 console.log('\n第 2 关 · 好奇的守门人（start 25, need 70, 8 轮）');
 
-// 路径 6：好结局 —— 开场① + 追问① 两次：25+20+24+24 = 93 ≥ 70
-// （注：25+20+24 = 69，离 70 差 1，须再讲一次摸鱼细节才能开门；追问可重复选）
-check('好结局路径：开场①+追问①×2 达标开门（69 → 93）', () => {
+// 路径 6：好结局 —— 开场① + 追问①：25+20+25 = 70 ≥ 70（2026-12-02 用户决定给第 2 关追问① +1：24→25）
+check('好结局路径：开场①+追问① 达标开门（45 → 70）', () => {
   const s = XinMen.createGame(1);
   assert.strictEqual(s.trust, 25);
   let ev = XinMen.choose(s, 0); // 开场① +20, 记 fish
   assert.strictEqual(ev.trust, 45);
   assert.ok(s.mem.fish, '应记住 fish');
-  ev = XinMen.choose(s, 0); // 追问① +24（有 fish 记忆）
-  assert.strictEqual(ev.delta, 24);
-  assert.strictEqual(ev.trust, 69);
-  assert.strictEqual(ev.status, 'playing');
-  ev = XinMen.choose(s, 0); // 追问① 再讲一次 +24
-  assert.strictEqual(ev.trust, 93);
+  ev = XinMen.choose(s, 0); // 追问① +25（有 fish 记忆）
+  assert.strictEqual(ev.delta, 25);
+  assert.strictEqual(ev.trust, 70);
   assert.strictEqual(ev.status, 'won');
 });
 

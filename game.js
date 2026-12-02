@@ -117,7 +117,7 @@
       followups: [
         {
           text: '那鱼我亲手摸过，鳞片是凉的，像井水。',
-          trust: 24,
+          trust: 25,
           needMem: 'fish',
           reply: '鳞片凉得像井水……你真摸过？这细节编不出来。'
         },
